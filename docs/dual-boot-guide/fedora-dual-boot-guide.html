@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fedora Dual Boot Guide</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in 0.7in 0.65in; }
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --accent: #2b6cb0; --accent-soft: #e8f0fa;
+    --warn: #b7461f; --warn-soft: #fdf0ea; --ok: #2f7a4f; --ok-soft: #eaf6ef;
+    --rule: #d5dbe5; --code-bg: #f3f5f8;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "DejaVu Sans", sans-serif; color: var(--ink); background: #fff;
+         font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4pt; letter-spacing: -0.3pt; }
+  h2 { font-size: 15pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid var(--accent);
+       break-after: avoid; }
+  h2 .part { color: var(--accent); font-weight: 700; margin-right: 6pt; }
+  h3 { font-size: 11.2pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  .subtitle { color: var(--muted); font-size: 11.5pt; margin-bottom: 12pt; }
+  code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; }
+  code { background: var(--code-bg); padding: 0 3pt; border-radius: 3px; }
+  pre { background: var(--code-bg); border-left: 3px solid var(--accent); padding: 6pt 8pt; margin: 5pt 0 8pt;
+        white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+  .box { border-radius: 5px; padding: 7pt 10pt; margin: 8pt 0; break-inside: avoid; }
+  .box b.lead { display: block; margin-bottom: 2pt; }
+  .warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+  .warn b.lead { color: var(--warn); }
+  .ok { background: var(--ok-soft); border-left: 4px solid var(--ok); }
+  .ok b.lead { color: var(--ok); }
+  .note { background: var(--accent-soft); border-left: 4px solid var(--accent); }
+  .note b.lead { color: var(--accent); }
+  ol.steps { list-style: none; padding-left: 0; counter-reset: step; margin: 4pt 0; }
+  ol.steps > li { position: relative; padding-left: 30pt; margin: 0 0 7pt; counter-increment: step; break-inside: avoid; }
+  ol.steps > li::before { content: "\2610"; position: absolute; left: 0; top: -2pt; font-size: 14pt; color: var(--muted); }
+  ol.steps > li::after { content: counter(step); position: absolute; left: 15pt; top: 0; font-weight: 700;
+                         font-size: 9pt; color: var(--accent); }
+  ul { margin: 3pt 0 6pt; padding-left: 16pt; }
+  li { margin: 1.5pt 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 8pt; font-size: 9.4pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 1px solid var(--rule); }
+  th { background: var(--accent-soft); }
+  .write-in { display: inline-block; min-width: 2.6in; border-bottom: 1px solid var(--ink); height: 12pt; }
+  .page-break { break-before: page; }
+  .toc { columns: 2; column-gap: 24pt; padding-left: 16pt; margin: 4pt 0 10pt; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+  .kbd { border: 1px solid #aab3c2; border-bottom-width: 2px; border-radius: 3px; padding: 0 3pt;
+         font-size: 8.8pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<h1>Fedora + Windows 11 Dual Boot</h1>
+<div class="subtitle">Intel Core Ultra 7 laptop &middot; Secure Boot on &middot; COSMIC desktop &middot;
+set up for Paratext 9.5 and Logos under Wine<br>Written 14 October 2026 for Fedora 44 (Fedora 45 is due about 20 October 2026)</div>
+
+<div class="box note"><b class="lead">How to use this</b>
+Work top to bottom and tick each box. Steps marked <b>STOP</b> are the ones that can lose data or
+lock you out if skipped. Plan on about 2 hours, most of it waiting. Keep the laptop plugged in the whole time.
+Keep a phone or second computer handy so you can look things up if a screen does not match.</div>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>Desktop choice and why</li>
+  <li>What you need</li>
+  <li>Prepare Windows</li>
+  <li>Make the Fedora USB stick</li>
+  <li>Firmware (BIOS) settings</li>
+  <li>Try Fedora from the USB</li>
+  <li>Install Fedora beside Windows</li>
+  <li>First boot and checks</li>
+  <li>Update and basic setup</li>
+  <li>Confirm Secure Boot is on</li>
+  <li>Set up COSMIC for Paratext and Logos</li>
+  <li>Troubleshooting</li>
+</ol>
+
+<h2><span class="part">1</span>Desktop choice: COSMIC</h2>
+<p><b>Recommendation: the Fedora COSMIC Spin</b> (an official Fedora edition built around System76's COSMIC desktop).
+It is fast (written in Rust, very light), looks clean and modern, and is customizable out of the box: themes and accent colours,
+light/dark, panel and dock layout, and optional automatic window tiling, without add-ons.</p>
+
+<p><b>Honest caveat about Paratext and Logos.</b> No desktop makes the Paratext setup <i>easier</i> than Plasma, because
+Plasma is the only one where it has actually been verified. The fixes that made Paratext work (staging Wine runner,
+DXVK off, no window frame, no focus stealing) are all inside Wine, so they carry over to any desktop. What changes
+per desktop is how older Windows-style (X11) apps are scaled and placed on screen. COSMIC has a setting that lets
+those apps draw at full resolution and do their own scaling, which is the same approach that worked on Plasma.
+That is an inference, not a test result: COSMIC has not been tried with Paratext yet.</p>
+
+<table>
+  <tr><th>Option</th><th>Why not first choice</th></tr>
+  <tr><td><b>COSMIC</b> (recommended)</td><td>Newest of the three (version 1.0 came out December 2025). Untested with Paratext. Easy fallback below.</td></tr>
+  <tr><td>GNOME (Fedora Workstation)</td><td>Polished and snappy, but customizing needs extensions, and there are reports that GNOME 50 scales X11 apps wrongly at fractional scales like 175%, which your laptop uses.</td></tr>
+  <tr><td>KDE Plasma</td><td>The proven choice for this setup. You asked for something else; keep it as the safety net.</td></tr>
+</table>
+
+<div class="box ok"><b class="lead">Safety net</b>
+If Paratext or Logos misbehave on COSMIC, you can add Plasma to the same install in one command
+(Part 11) and pick it at the login screen. Nothing needs reinstalling.</div>
+
+<h2><span class="part">2</span>What you need</h2>
+<ul>
+  <li>A USB stick, 8 GB or larger. <b>It will be erased.</b></li>
+  <li>An external drive or cloud storage for a backup of Windows files.</li>
+  <li>Free disk space: at least <b>150 GB</b> to give Fedora. Paratext's Wine setup with .NET is several GB, and Logos libraries are large. 200 GB or more is better if you have it.</li>
+  <li>Your Microsoft account login (to find the BitLocker recovery key).</li>
+  <li>The laptop's charger, plugged in.</li>
+</ul>
+
+<h3>Write these down as you go</h3>
+<table>
+  <tr><td style="width:42%">BitLocker recovery key (48 digits)</td><td><span class="write-in"></span><br><span class="write-in"></span></td></tr>
+  <tr><td>Key to open firmware setup (F2, F1, Del, Enter...)</td><td><span class="write-in"></span></td></tr>
+  <tr><td>Key for one-time boot menu (F12, F9, Esc...)</td><td><span class="write-in"></span></td></tr>
+  <tr><td>Fedora disk encryption passphrase (if used)</td><td><span class="write-in"></span></td></tr>
+  <tr><td>Fedora username</td><td><span class="write-in"></span></td></tr>
+</table>
+<p class="small">Keep this page somewhere safe afterwards, or cross out the secrets once you have stored them elsewhere.</p>
+
+<h2><span class="part">3</span>Prepare Windows</h2>
+<ol class="steps">
+  <li><b>STOP: Back up your files.</b> Copy Documents, Desktop, Pictures, Paratext projects
+  (<code>My Paratext 9 Projects</code>) and anything else you care about to an external drive or cloud.
+  Resizing a disk is normally safe, but this is the one step that protects you if it is not.</li>
+
+  <li><b>STOP: Get your BitLocker recovery key.</b> Most Windows 11 laptops encrypt the disk automatically.
+  Changing boot settings can make Windows ask for this key at startup, and without it the Windows files are gone.
+  <ul>
+    <li>Check: Settings &rarr; Privacy &amp; security &rarr; <b>Device encryption</b> (or search the Start menu for "Manage BitLocker").</li>
+    <li>Find the key: on your phone go to <b>aka.ms/myrecoverykey</b> and sign in with the same Microsoft account. Write the key on page 1 and confirm the Key ID shown matches.</li>
+  </ul></li>
+
+  <li><b>Pause BitLocker for the install.</b> Open the Start menu, type <code>cmd</code>, right-click
+  "Command Prompt", choose <b>Run as administrator</b>, and run:
+  <pre>manage-bde -protectors -disable C: -RebootCount 5</pre>
+  This keeps the disk encrypted but stops it asking for the key for the next 5 restarts; then it turns itself
+  back on. (If Windows says BitLocker is not on, skip this.)</li>
+
+  <li><b>Update everything.</b> Settings &rarr; Windows Update: install all updates, including
+  <b>Advanced options &rarr; Optional updates</b> (driver and firmware). Also run the laptop maker's update app
+  (Lenovo Vantage, Dell Command Update, HP Support Assistant, MyASUS...) and install any <b>BIOS/firmware update</b>.
+  <br><span class="small">Why: in June 2026 the Microsoft certificate that older Linux boot loaders were signed with expired. Current Fedora is
+  signed with both the old and the new (2023) certificate, but the new one has to be in your laptop's firmware for the long run.
+  Windows Update and BIOS updates are how it gets there.</span></li>
+
+  <li><b>Turn off Fast Startup.</b> Control Panel &rarr; Hardware and Sound &rarr; Power Options &rarr;
+  <b>Choose what the power buttons do</b> &rarr; <i>Change settings that are currently unavailable</i> &rarr;
+  untick <b>Turn on fast startup</b> &rarr; Save. Fast Startup leaves Windows half-asleep and locks the disk.</li>
+
+  <li><b>Shrink the Windows partition.</b> Right-click Start &rarr; <b>Disk Management</b>. Right-click the big
+  <code>(C:)</code> partition &rarr; <b>Shrink Volume</b>. Enter the amount to free in MB (150 GB = <code>153600</code>,
+  200 GB = <code>204800</code>) &rarr; Shrink.
+  <ul>
+    <li>You should now see a block labelled <b>Unallocated</b>. <b>Leave it empty.</b> Do not create a partition or format it; Fedora uses it.</li>
+    <li>If Windows offers less space than you want, restart and try again, or run Disk Cleanup first. Do not use third-party tools to force it.</li>
+  </ul></li>
+
+  <li><b>Note the storage setting (just look).</b> Press Win+R, type <code>msinfo32</code>, Enter. Note "BIOS Mode"
+  (should say <b>UEFI</b>) and "Secure Boot State" (should say <b>On</b>). If BIOS Mode says Legacy, stop and ask for help; this guide assumes UEFI.</li>
+</ol>
+
+<h2><span class="part">4</span>Make the Fedora USB stick</h2>
+<ol class="steps">
+  <li>In Windows, download <b>Fedora Media Writer</b> from <code>fedoraproject.org/workstation/download</code> and install it.</li>
+  <li>Open it, choose <b>Download automatically</b>, then pick <b>Fedora COSMIC</b> (listed under the Spins / other editions section).
+  Choose version <b>44</b> and <b>x86_64</b> (Intel/AMD).
+  <br><span class="small">If Media Writer does not list it: download the "COSMIC Live ISO" from <code>fedoraproject.org/spins/cosmic/download</code>,
+  then in Media Writer choose <b>Select .iso file</b>.</span></li>
+  <li>Plug in the USB stick, select it, and click <b>Write</b>. Media Writer checks the download for you. Wait for "Finished".</li>
+</ol>
+<div class="box note"><b class="lead">Fedora 44 or 45?</b>
+Fedora 45 is due about 20 October 2026. Install 44 now if you want to get going; upgrading later is a supported,
+in-place step (Part 9 notes how). Paratext runs inside Bottles (a sandboxed app), so the Fedora version matters little to it.</div>
+
+<h2><span class="part">5</span>Firmware (BIOS) settings</h2>
+<p>The easy way in from Windows: Settings &rarr; System &rarr; Recovery &rarr; <b>Advanced startup: Restart now</b> &rarr;
+Troubleshoot &rarr; Advanced options &rarr; <b>UEFI Firmware Settings</b> &rarr; Restart.</p>
+<ol class="steps">
+  <li><b>Leave Secure Boot ON.</b> Fedora's boot loader is signed by Microsoft, so it boots with Secure Boot on.
+  You do not need to turn it off.</li>
+  <li><b>Allow the Microsoft third-party certificate.</b> Many 2024+ laptops (especially "Secured-core" models) ship with
+  only Windows trusted. Look under Security &rarr; Secure Boot for a setting like:
+  <ul>
+    <li>Lenovo: <b>Allow Microsoft 3rd Party UEFI CA</b> &rarr; On</li>
+    <li>Dell: <b>Enable Microsoft UEFI CA</b> &rarr; On</li>
+    <li>HP, ASUS and others: usually already allowed; may be called "Microsoft UEFI CA" or "third-party OS".</li>
+  </ul>
+  If this is off, the Fedora USB will be refused with a "security violation" style message.</li>
+  <li><b>Do not change the storage mode</b> (often shown as "VMD", "RST" or "RAID" vs "AHCI"). Fedora works with Intel's VMD
+  mode on Core Ultra laptops, and switching it can stop Windows from booting.</li>
+  <li><b>Note the boot menu key</b> shown on the firmware screens (often F12) on page 1. Save and exit.</li>
+</ol>
+<div class="box warn"><b class="lead">If the USB still will not boot with Secure Boot on</b>
+As a last resort, turn Secure Boot off just long enough to install, then turn it back on in Part 10.
+With BitLocker paused (Part 3, step 3) this is safe for Windows.</div>
+
+<h2><span class="part">6</span>Try Fedora from the USB</h2>
+<ol class="steps">
+  <li>With the USB plugged in, restart and tap the boot menu key (e.g. <span class="kbd">F12</span>) as the laptop starts.
+  Pick the entry for your USB stick that says <b>UEFI</b>.</li>
+  <li>At the black Fedora menu choose <b>Start Fedora-COSMIC-Live</b>. The live desktop runs from the USB and changes nothing on the disk.</li>
+  <li>Check the hardware before committing:
+  <ul>
+    <li>Wi-Fi connects (top panel). Sound plays. Touchpad and keyboard work. Brightness keys work.</li>
+    <li>If you use the external monitor, plug it in and check it lights up.</li>
+  </ul>
+  A Core Ultra 7 laptop is normally fully supported by Fedora's current kernel. If something major fails, note it and ask before installing.</li>
+</ol>
+
+<h2><span class="part">7</span>Install Fedora beside Windows</h2>
+<ol class="steps">
+  <li>On the live desktop, open <b>Install to Hard Drive</b> (in the dock or app launcher).</li>
+  <li>Choose your language and keyboard.</li>
+  <li><b>STOP: Choose where to install.</b> Select the laptop's internal drive and pick the option that installs into
+  <b>free space</b>. Depending on the installer version it is worded like <i>"Use free space"</i>,
+  <i>"Install alongside / share disk with other operating systems"</i>, or <i>Automatic</i> storage with the unallocated
+  space you made.
+  <div class="box warn" style="margin-top:5pt"><b class="lead">Never choose</b>
+  "Use entire disk", "Erase", "Reclaim space", or anything that deletes partitions. The installer should report roughly the amount
+  of free space you shrank (150&ndash;200 GB). It will add its boot files to the small shared "EFI System Partition"; that is normal and safe.
+  If it shows less free space than expected, or wants to delete or shrink anything, go Back.</div></li>
+  <li><b>Encryption (recommended for a laptop):</b> tick <b>Encrypt my data</b> and choose a passphrase you will type at every boot. Write it on page 1.
+  It works fine with Secure Boot. If you lose it, the Fedora files cannot be recovered.</li>
+  <li>Create your user account and password. Make sure your user is an <b>administrator</b> (it is by default in most versions).</li>
+  <li>Review the summary, then click <b>Install</b>. Takes about 10&ndash;20 minutes.</li>
+  <li>When it says it is done, choose <b>Restart / Reboot</b>, and remove the USB stick when the screen goes dark.</li>
+</ol>
+
+<h2><span class="part">8</span>First boot and checks</h2>
+<ol class="steps">
+  <li>A menu (GRUB) appears with <b>Fedora</b> and <b>Windows Boot Manager</b>. Fedora is the default after a few seconds.</li>
+  <li>Boot Fedora. Enter the encryption passphrase if you set one, then log in.</li>
+  <li><b>Test Windows now.</b> Restart and choose Windows Boot Manager. Windows should start normally.
+  If it asks for the BitLocker key, type the key from page 1. This is expected after boot changes and is a one-time thing.</li>
+  <li>Back in Windows, confirm BitLocker is protecting again. In an administrator Command Prompt:
+  <pre>manage-bde -status C:</pre>
+  "Protection Status" should be <b>Protection On</b>. If it says Off after a few restarts, turn it back on with:
+  <pre>manage-bde -protectors -enable C:</pre></li>
+</ol>
+<div class="box note"><b class="lead">If the laptop boots straight into Windows with no menu</b>
+Windows sometimes moves itself first. Open the firmware's boot order and put <b>Fedora</b> above Windows Boot Manager.
+Or from the boot menu key, pick Fedora once, then in Fedora run <code>sudo efibootmgr</code> to see the order (ask for help before changing it).</div>
+
+<h2><span class="part">9</span>Update and basic setup</h2>
+<p>Open the <b>Terminal</b> app (COSMIC Terminal). Type each command, press Enter, and give your password when asked.
+Nothing appears while you type a password; that is normal.</p>
+<ol class="steps">
+  <li><b>Update the system</b>, then restart:
+  <pre>sudo dnf upgrade --refresh
+sudo reboot</pre></li>
+  <li><b>Update laptop firmware from Linux</b> (many vendors publish here too, including the new Secure Boot certificates):
+  <pre>fwupdmgr refresh
+fwupdmgr get-updates
+fwupdmgr update</pre>
+  "No updates available" is a fine answer.</li>
+  <li><b>Turn on Flathub</b> (the main app store for Linux apps, where Bottles lives):
+  <pre>flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</pre></li>
+  <li><b>Fix the clock if Windows shows the wrong time later.</b> Windows and Linux read the hardware clock differently.
+  If Windows' time is off by your time-zone offset after using Fedora, run this in Fedora once:
+  <pre>sudo timedatectl set-local-rtc 1 --adjust-system-clock</pre></li>
+  <li><b>Later, upgrading to Fedora 45</b> (a few weeks after its release is a good time): COSMIC's Store app may offer it, or in Terminal:
+  <pre>sudo dnf upgrade --refresh
+sudo dnf system-upgrade download --releasever=45
+sudo dnf offline reboot</pre>
+  <span class="small">The last line is the command for Fedora 41 and newer. Check Fedora's upgrade page on the day if anything errors.</span></li>
+</ol>
+
+<h2><span class="part">10</span>Confirm Secure Boot is on</h2>
+<ol class="steps">
+  <li>In Terminal:
+  <pre>mokutil --sb-state</pre>
+  You want: <b>SecureBoot enabled</b>.</li>
+  <li><b>If it says disabled</b> (because you turned it off in Part 5): restart into firmware setup (tap the setup key, or
+  from Windows use the Advanced startup route), turn <b>Secure Boot</b> on, make sure the Microsoft third-party certificate option
+  is on, save, boot Fedora, and run the command again. Windows may ask for the BitLocker key once more.</li>
+  <li>An Intel-graphics laptop needs no extra drivers that would complicate Secure Boot (unlike NVIDIA). You should never be asked to "enroll a MOK key" in this setup. If you are, stop and ask.</li>
+</ol>
+<div class="box ok"><b class="lead">Done with the dual boot</b>
+Both systems boot, Secure Boot is on, BitLocker protects Windows, and Fedora is up to date. The rest is setting up for Paratext and Logos.</div>
+
+<h2><span class="part">11</span>Set up COSMIC for Paratext and Logos</h2>
+<p>Paratext needs a few desktop-side settings on top of the Wine recipe in this project. The items marked <b>untested</b> are
+reasoned from what worked on Plasma; please note what you find so the project can record it.</p>
+
+<h3>Make it yours (optional, 5 minutes)</h3>
+<ul>
+  <li>Settings &rarr; <b>Desktop</b>: wallpaper, appearance (light/dark, accent colour, round or square corners), panel and dock position and size.</li>
+  <li>Auto-tiling on/off is in the top panel. <b>Start with tiling off</b> until Paratext is working; frameless Wine windows (see below) may not tile cleanly. <span class="small">(untested)</span></li>
+</ul>
+
+<h3>Displays</h3>
+<ol class="steps">
+  <li>Settings &rarr; <b>Displays</b>: set the laptop panel's scale (it ran at 175% on Plasma).</li>
+  <li><b>X11 app scaling:</b> COSMIC offers two modes for older apps, roughly "<i>optimize for apps</i>" (the desktop enlarges them; can look soft)
+  and "<i>optimize for games and full-screen apps</i>" (they draw at the screen's real resolution). Choose the <b>games / full-resolution</b> mode,
+  so Paratext's own Wine scaling setting (<code>--dpi 168</code> below) controls the size, as on Plasma. <span class="small">(untested; if text is tiny or blurry, try the other mode and a different <code>--dpi</code>)</span></li>
+  <li><b>Monitor arrangement (Wine bug):</b> Wine does not deliver mouse clicks to a monitor placed <b>above or to the left</b> of the primary monitor.
+  On Plasma the fix was to make the top-left-most monitor primary. In COSMIC, if it offers a primary display choice, pick the top-left-most monitor.
+  If Paratext ignores clicks on one monitor, this is the cause; see <code>docs/display-and-crash-findings-2026-09-14.md</code>. <span class="small">(untested on COSMIC)</span></li>
+</ol>
+
+<h3>Install Bottles and run the project's setup script</h3>
+<ol class="steps">
+  <li>Install Bottles and git:
+  <pre>flatpak install flathub com.usebottles.bottles
+sudo dnf install git</pre></li>
+  <li>Get this project and run its checker, then the setup:
+  <pre>git clone https://github.com/deferredreward/WinParatextonLinux.git
+cd WinParatextonLinux
+./setup-paratext-linux.sh --check
+./setup-paratext-linux.sh --dpi 168</pre>
+  The script does every verified step and stops with instructions at the two things you do by hand (Bottles' dotnet48/gdiplus
+  dependencies and running the Paratext installer). The full walkthrough is <code>docs/verified-recipe-fedora.md</code>.</li>
+  <li><b>Moving a Paratext window:</b> Paratext has no normal title bar under this setup (that is deliberate, so its main menu shows).
+  In COSMIC, hold <span class="kbd">Super</span> (the Windows key) and drag the window with the mouse. <span class="small">(COSMIC's usual shortcut; check Settings &rarr; Keyboard &rarr; Shortcuts if not)</span></li>
+  <li><b>First launch after a display change dies at the splash screen.</b> Known Wine quirk: just launch it again.</li>
+</ol>
+
+<h3>Logos</h3>
+<ul>
+  <li>Install Logos in its <b>own</b> bottle, not the Paratext one. Only its scaling (<code>LogPixels=168</code>) has been tested so far.</li>
+  <li>The Paratext bottle's <code>UseTakeFocus=N</code> setting (applied by the script) stops Paratext stealing focus from Logos.</li>
+</ul>
+
+<h3>If COSMIC fights you: add Plasma</h3>
+<pre>sudo dnf group install kde-desktop-environment</pre>
+<p>Restart, and at the login screen pick <b>Plasma</b> from the session menu before entering your password. Your files and bottles are shared between desktops.
+<span class="small">If the group name errors, run <code>dnf group list --hidden | grep -i kde</code> to see the current name.</span></p>
+
+<h2><span class="part">12</span>Troubleshooting</h2>
+<table>
+  <tr><th style="width:34%">What you see</th><th>What to do</th></tr>
+  <tr><td>Blue BitLocker recovery screen in Windows</td><td>Type the 48-digit key from page 1 (or aka.ms/myrecoverykey on your phone). Expected once after boot changes.</td></tr>
+  <tr><td>USB stick not in the boot menu</td><td>Re-write it with Media Writer; try another USB port; make sure you pick the <b>UEFI</b> entry.</td></tr>
+  <tr><td>"Secure Boot violation", "bad shim signature", or USB silently refused</td><td>Turn on <b>Allow Microsoft 3rd Party UEFI CA</b> (Part 5). Update BIOS. Last resort: Secure Boot off to install, back on in Part 10.</td></tr>
+  <tr><td>Installer sees no internal disk</td><td>Do <b>not</b> switch VMD/RST to AHCI on your own (Windows may stop booting). Stop and ask for help; there is a safe way to do it if truly needed.</td></tr>
+  <tr><td>Installer shows no free space</td><td>The shrink in Part 3 did not happen or was undone. Boot Windows, redo step 6 of Part 3.</td></tr>
+  <tr><td>No Fedora/Windows menu; goes straight to Windows</td><td>Put Fedora first in the firmware boot order (Part 8 note).</td></tr>
+  <tr><td>Windows missing from the Fedora menu</td><td>In Fedora: <code>sudo grub2-mkconfig -o /boot/grub2/grub.cfg</code>, then restart. Meanwhile, the boot menu key can always pick Windows Boot Manager.</td></tr>
+  <tr><td>Windows clock wrong after using Fedora</td><td>Part 9, step 4.</td></tr>
+  <tr><td>Paratext crashes at startup with "Culture is not supported"</td><td>The Bottles runner is too old. Use the staging runner the script installs (<code>kron4ek-wine-11.17-staging</code> or newer).</td></tr>
+  <tr><td>Paratext won't take clicks on one monitor</td><td>Monitor arrangement, Part 11. Keep Paratext on the laptop screen meanwhile.</td></tr>
+</table>
+
+<h3>What this guide is based on</h3>
+<ul class="small">
+  <li><b>Verified</b> in this project (on Plasma, Fedora 44): every Paratext/Wine setting mentioned, the monitor bug and its fix, the focus fix, the splash-screen quirk.</li>
+  <li><b>Standard, well-documented</b> Fedora/Windows procedure, not run on your laptop: Parts 2&ndash;10. Exact menu names vary by laptop maker and installer version.</li>
+  <li><b>Untested reasoning</b>: COSMIC's display and window settings for Paratext (Part 11), marked where they appear.</li>
+  <li>Sources: Fedora Magazine and LWN on the June 2026 Secure Boot certificate change; Fedora's COSMIC Spin page; Fedora 45 schedule (target 20 Oct 2026).</li>
+</ul>
+
+</body>
+</html>
