@@ -58,6 +58,8 @@ harmless.
   menu, multi-monitor on Wayland, and the things that made it worse. Read this second.
 - `docs/research-2026-09-14-culture-error.md`: the evidence trail — Wine source, the fixing
   commit, the .NET and libpalaso code, and why the obvious workarounds cannot work.
+- `docs/next-steps-macos.md`: untested plan for macOS (what carries over from Linux, what
+  does not, and a test order). Linux follow-ups are in `docs/next-steps.md`.
 - `docs/fedora-plan.md`: the plan as written before the attempt. Kept for the reasoning;
   superseded by the verified recipe.
 - `tools/InputLangCheck.cs`: 46-line .NET probe that reproduces the crash without Paratext.
